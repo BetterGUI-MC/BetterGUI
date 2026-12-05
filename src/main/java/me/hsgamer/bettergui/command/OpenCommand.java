@@ -4,6 +4,7 @@ import me.hsgamer.bettergui.BetterGUI;
 import me.hsgamer.bettergui.Permissions;
 import me.hsgamer.bettergui.config.MessageConfig;
 import me.hsgamer.bettergui.manager.MenuManager;
+import me.hsgamer.bettergui.util.SchedulerUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.defaults.BukkitCommand;
@@ -60,7 +61,15 @@ public final class OpenCommand extends BukkitCommand {
         return false;
       }
     }
-    plugin.get(MenuManager.class).openMenu(menuName, player, args, player.hasPermission(Permissions.OPEN_MENU_BYPASS));
+    boolean bypass = player.hasPermission(Permissions.OPEN_MENU_BYPASS);
+    if (commandSender == player) {
+      plugin.get(MenuManager.class).openMenu(menuName, player, args, bypass);
+    } else {
+      // The console and other players may run this off the target player's thread (Folia regions)
+      String[] finalArgs = args;
+      SchedulerUtil.entity(player).run(() -> plugin.get(MenuManager.class).openMenu(menuName, player, finalArgs, bypass), () -> {
+      });
+    }
     return true;
   }
 
